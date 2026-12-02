@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Time Machine · Simulador</title>
+<style>
+:root{--bg:#12141a;--panel:#1c1f28;--line:#2e3340;--txt:#eef0f5;--dim:#7d8496;--acc:#6ea8ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:max(12px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom));max-width:480px;margin:0 auto}
+h1{font-size:18px;margin:4px 0 2px}
+.sub{color:var(--dim);font-size:13px;margin:0 0 10px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.bar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.bar button,.mv button{height:42px;border-radius:11px;background:#262a36;font-weight:600;font-size:14px}
+.bar .pri{background:#2d4a85}
+.sol h2{font-size:15px;margin:0 0 4px}
+.sol .sum{color:var(--dim);font-size:13px;margin:0 0 8px}
+.sol .act{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:6px;margin-bottom:8px}
+.sol .act button{height:40px;border-radius:11px;background:#262a36;font-weight:600;font-size:14px}
+.sol .act .pri{background:#2d4a85}
+.sol details{border-top:1px solid var(--line);padding:6px 0}
+.sol summary{font-weight:700;font-size:15px;padding:6px 0;cursor:pointer}
+.sol ol{margin:4px 0 0;padding:0;list-style:none}
+.sol li{padding:7px 0;border-top:1px dashed #2a2f3c}
+.sol .d{font-size:12px;color:var(--dim);margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font:600 14px ui-monospace,Menlo,monospace;padding:3px 7px;border-radius:7px;background:#262a36}
+.chip.w{background:#2d4a85}
+.err{color:#ff9aa8}
+#vw{position:fixed;inset:0;z-index:50;background:#0b0c10;display:flex;flex-direction:column;gap:8px;
+  padding:max(8px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+#vw[hidden]{display:none}
+.vh{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}
+.vh button{width:44px;height:40px;border-radius:10px;background:#262a36;font-size:18px}
+#vcount{text-align:center;font-size:20px;font-weight:700}
+#vc{flex:1;min-height:0;position:relative;touch-action:none;border-radius:14px;overflow:hidden;background:#0b0c10}
+#vc canvas{display:block;width:100%;height:100%}
+.vcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;touch-action:pan-y;user-select:none;min-height:82px}
+.vcard .big{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600}
+.vcard .big .chip{font-size:24px;padding:6px 12px}
+.vcard .d{font-size:12px;color:var(--dim);margin-top:6px}
+#vs{width:100%;height:32px;accent-color:#6ea8ff}
+.vb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vb button{height:58px;border-radius:14px;background:#262a36;font-size:18px;font-weight:700}
+.vb button#vn{background:#2d4a85}
+.vb button:disabled{opacity:.35}
+
+.net{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,auto);gap:6px}
+.mini{border:2px solid var(--line);border-radius:10px;padding:4px;background:#161922;display:flex;flex-direction:column;align-items:center;gap:3px}
+.mini.sel{border-color:var(--acc);box-shadow:0 0 0 2px #6ea8ff33}
+.mini .nm{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+.mini .ct{font-size:10px;color:var(--dim)}
+.mini.ok .ct{color:#5fd38a}
+.dm{position:relative;width:100%;aspect-ratio:1;display:block}
+.mini .core{gap:1px;padding:1px;border-radius:4px}
+.mini .corner{border-radius:2px;border-width:0}
+.mini .slot{width:17%;border-width:1px;font-size:0}
+.pU{grid-column:2;grid-row:1}.pL{grid-column:1;grid-row:2}.pF{grid-column:2;grid-row:2}
+.pR{grid-column:3;grid-row:2}.pB{grid-column:4;grid-row:2}.pD{grid-column:2;grid-row:3}
+
+.head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.head b{font-size:17px}
+.nav{display:flex;gap:6px}
+.nav button{width:40px;height:36px;border-radius:10px;background:#262a36;font-size:18px}
+.dial{position:relative;width:min(100%,380px);aspect-ratio:1;margin:0 auto}
+.core{position:absolute;inset:27%;display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:5px;background:#0d0f14;border-radius:12px}
+.corner{border-radius:8px;background:#333847;border:2px solid #0006}
+.slot{position:absolute;width:15%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:clamp(14px,4.6vw,20px);
+  background:#222633;border:2px dashed #475069;color:#5b6479}
+.slot.has{border:2px solid #fff9}
+.slot.sel{outline:3px solid var(--acc);outline-offset:2px}
+
+.lbl{font-size:12px;color:var(--dim);margin:0 0 6px;text-transform:uppercase;letter-spacing:.05em}
+.pal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.sw{aspect-ratio:1;border-radius:12px;border:3px solid transparent;display:flex;align-items:flex-end;justify-content:flex-end;padding:2px 4px;font-size:11px;font-weight:700;color:#000b}
+.sw.sel{border-color:#fff;box-shadow:0 0 0 2px var(--acc)}
+.sw.eraser{background:#262a36;color:var(--dim);align-items:center;justify-content:center;font-size:18px}
+.sw.full{opacity:.45}
+.pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.pad button{height:48px;border-radius:12px;background:#2d4a85;font-weight:700;font-size:18px}
+.pad button:disabled{background:#222633;color:#4a5164;text-decoration:line-through}
+.pad .clr{grid-column:span 6;background:#262a36;font-size:14px;font-weight:600;color:var(--dim);height:40px}
+.mv{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:8px}
+.mv button{height:40px;font-size:15px}
+.log{font:13px/1.4 ui-monospace,Menlo,monospace;color:var(--dim);margin:6px 0 0;min-height:1.4em;word-break:break-word}
+.foot{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;color:var(--dim)}
+.foot button{padding:8px 12px;border-radius:10px;background:#3a1f26;color:#ff9aa8;font-size:13px}
+
+.wide{width:100%;height:42px;border-radius:11px;background:#262a36;font-weight:600;font-size:14px;margin-bottom:10px}
+/* Modal de pintado 3D: 75% superior = botón de cierre + canvas, 25% inferior = paleta y números */
+#em{position:fixed;inset:0;z-index:9999;background:#0b0c10;overscroll-behavior:contain;
+  display:grid;grid-template-rows:minmax(0,75fr) minmax(0,25fr);gap:8px;
+  padding:max(8px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+@supports (height:100dvh){#em{height:100dvh}}
+#em[hidden]{display:none}
+.etop{display:flex;flex-direction:column;gap:8px;min-height:0}
+.ehead{display:grid;grid-template-columns:1fr auto;gap:8px}
+.ehead button{height:48px;border-radius:12px;background:#262a36;font-weight:700;font-size:15px;padding:0 14px}
+#eclose{background:#2d4a85;font-size:18px}
+#ehost{position:relative;flex:1;min-height:0;border-radius:14px;overflow:hidden;background:#0b0c10}
+#ehost #vc{position:absolute;inset:0;flex:none;border-radius:0}
+.est{position:absolute;left:8px;top:8px;z-index:2;pointer-events:none;background:#000a;color:var(--txt);font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px}
+.ectl{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;min-height:0;
+  display:grid;grid-template-rows:minmax(0,1fr) minmax(0,2fr);gap:6px}
+#epal .sw{aspect-ratio:auto;height:100%;min-height:0;border-radius:10px;border-width:2px}
+#epad{grid-template-rows:1fr 1fr}
+#epad button{height:100%;min-height:0;font-size:17px;border-radius:10px}
+
+/* Modo Sin Números */
+.bar .tgl{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;text-align:left}
+.bar .tgl .pill{flex:none;width:42px;height:24px;border-radius:12px;background:#3a3f50;position:relative;transition:background .15s}
+.bar .tgl .pill::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.bar .tgl[aria-checked="true"]{background:#2d4a85}
+.bar .tgl[aria-checked="true"] .pill{background:#6ea8ff}
+.bar .tgl[aria-checked="true"] .pill::after{transform:translateX(18px)}
+.ncs{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;margin-top:8px}
+.ncs[hidden]{display:none}
+.nc{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dim);padding:4px 7px;border-radius:8px;background:#161922;white-space:nowrap}
+.nc i{width:10px;height:10px;border-radius:50%;flex:none;border:1px solid #fff6}
+.nc.ok{color:#5fd38a}
+.nc.bad{color:#ff9aa8}
+#ecnt{display:none}
+#em.nl .ectl{grid-template-rows:minmax(0,2fr) minmax(0,3fr)}
+#em.nl #epad,#em.nl #eclr{display:none}
+#em.nl .ehead{grid-template-columns:1fr}
+#em.nl #ecnt{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr));gap:4px 6px;min-height:0}
+#ecnt .nc{padding:0 7px;min-height:0}
+</style>
+</head>
+<body>
+<h1>2x2 Time Machine</h1>
+<p class="sub">Captura el estado o carga el resuelto, y prueba los movimientos.</p>
+
+<div class="bar">
+  <button id="solvedBtn">Resuelto</button>
+  <button id="scr" class="pri">🔀 Mezclar</button>
+  <button id="undo">↶ Deshacer</button>
+  <button id="solveBtn" class="pri">🧩 Resolver</button>
+  <button id="nlBtn" class="tgl" role="switch" aria-checked="false"><span>Modo Sin Números (Numberless)</span><i class="pill"></i></button>
+</div>
+
+<button id="v3Btn" class="wide">🧊 Pintar en 3D</button>
+
+<div class="panel sol" id="sol" hidden></div>
+
+<div class="panel"><div class="net" id="net"></div><p class="log" id="log"></p></div>
+
+<div class="panel">
+  <div class="head">
+    <b id="faceName"></b>
+    <div class="nav"><button id="prev" aria-label="Cara anterior">‹</button><button id="next" aria-label="Cara siguiente">›</button></div>
+  </div>
+  <div class="dial" id="dial"></div>
+</div>
+
+<div class="panel">
+  <p class="lbl">Color (esquinas y segmentos del reloj)</p>
+  <div class="pal" id="pal"></div>
+  <div class="ncs" id="nlCnt" hidden></div>
+</div>
+
+<div class="panel" id="padPanel">
+  <p class="lbl" id="padLbl">Número del espacio seleccionado</p>
+  <div class="pad" id="pad"></div>
+</div>
+
+<div class="panel">
+  <p class="lbl">Giros de capa (90°)</p>
+  <div class="mv" id="mvL"></div>
+  <p class="lbl">Giros de rueda (1 paso = 30°)</p>
+  <div class="mv" id="mvW"></div>
+</div>
+
+<div class="foot"><span id="prog"></span><button id="reset">Borrar todo</button></div>
+
+<div id="em" hidden>
+  <div class="etop">
+    <div class="ehead"><button id="eclose">✓ Listo / Cerrar</button><button id="eclr" data-v="0">Vaciar espacio</button></div>
+    <div id="ehost"><span class="est" id="est"></span></div>
+  </div>
+  <div class="ectl"><div class="pal" id="epal"></div><div class="pad" id="epad"></div><div id="ecnt"></div></div>
+</div>
+
+<div id="vw" hidden>
+  <div class="vh"><button id="vx" aria-label="Cerrar visor">✕</button><div id="vcount"></div><span></span></div>
+  <div id="vc"></div>
+  <div class="vcard" id="vcard"></div>
+  <input type="range" id="vs" min="0" max="1" value="0" aria-label="Progreso">
+  <div class="vb"><button id="vp">◀ Anterior</button><button id="vn">Siguiente ▶</button></div>
+</div>
+
+<!-- ============ LÓGICA (pura, sin DOM) ============ -->
+<script id="logic">
+const COLORS=[
+  {n:'Blanco',h:'#f5f5f5',dk:1},{n:'Amarillo',h:'#ffd500',dk:1},{n:'Rojo',h:'#e03131'},
+  {n:'Naranja',h:'#ff8c1a',dk:1},{n:'Azul',h:'#1c6ff2'},{n:'Verde',h:'#2fb344',dk:1}
+];
+const KEYS=['U','D','F','B','L','R'];
+const NAMES={U:'Arriba',D:'Abajo',F:'Frente',B:'Atrás',L:'Izquierda',R:'Derecha'};
+const FCOL={U:0,D:1,F:5,B:4,L:3,R:2};
+/* Marco 3D de cada cara vista desde fuera, igual que el desplegado:
+   n = normal, r = derecha de la cara, d = abajo de la cara. */
+const FD={
+  U:{n:[0,1,0],r:[1,0,0],d:[0,0,1]},  D:{n:[0,-1,0],r:[1,0,0],d:[0,0,-1]},
+  F:{n:[0,0,1],r:[1,0,0],d:[0,-1,0]}, B:{n:[0,0,-1],r:[-1,0,0],d:[0,-1,0]},
+  L:{n:[-1,0,0],r:[0,0,1],d:[0,-1,0]},R:{n:[1,0,0],r:[0,0,-1],d:[0,-1,0]}
+};
+/* Estado: S[cara] = { c:[4 colores TL,TR,BL,BR], r:[12 segmentos {c:color,n:número}] }
+   Los 12 espacios del reloj van en sentido horario; el espacio i (0..11) es la hora i+1,
+   centrada a (i+0.5)*30° desde arriba. Grupos de 3: TR=1-3, BR=4-6, BL=7-9, TL=10-12. */
+const clone=o=>JSON.parse(JSON.stringify(o));
+const emptyFace=()=>({c:[-1,-1,-1,-1],r:Array.from({length:12},()=>({c:-1,n:0}))});
+const blank=()=>Object.fromEntries(KEYS.map(k=>[k,emptyFace()]));
+const solved=()=>Object.fromEntries(KEYS.map(k=>[k,{c:[0,1,2,3].map(()=>FCOL[k]),
+  r:Array.from({length:12},(_,i)=>({c:FCOL[k],n:i+1}))}]));
+
+const key=(...v)=>v.map(a=>a.map(x=>x+0).join(',')).join('|');
+const add=(a,b,s)=>a.map((x,i)=>x+s*b[i]);
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const rot=(v,n)=>{const c=cross(n,v),t=dot(n,v);return v.map((x,i)=>-c[i]+n[i]*t)}; // -90° sobre n = horario visto desde fuera
+const cornerPos=(f,k)=>{const{n,r,d}=FD[f];return add(add(n,r,k%2?1:-1),d,k<2?-1:1)};
+const GC=[1,3,2,0]; // grupo de 3 espacios -> esquina (TR,BR,BL,TL)
+const ringO=(f,i)=>{const{r,d}=FD[f],g=(i/3)|0,s=i%3;
+  const E=[d.map(x=>-x),r,d,r.map(x=>-x)]; // bordes en sentido horario: arriba, derecha, abajo, izquierda
+  return s===0?E[g]:s===1?[0,0,0]:E[(g+1)%4]};
+const ck=(f,k)=>key(cornerPos(f,k),FD[f].n);
+const rk=(f,i)=>key(cornerPos(f,GC[(i/3)|0]),FD[f].n,ringO(f,i));
+
+const CI=new Map(),RI=new Map();
+KEYS.forEach((f,a)=>{for(let k=0;k<4;k++)CI.set(ck(f,k),a*4+k);for(let i=0;i<12;i++)RI.set(rk(f,i),a*12+i)});
+const PERMS={};
+KEYS.forEach(L=>{
+  const n=FD[L].n,c=[],r=[];
+  KEYS.forEach((f,a)=>{
+    for(let k=0;k<4;k++){const p=cornerPos(f,k),s=a*4+k;
+      c[s]=dot(p,n)===1?CI.get(key(rot(p,n),rot(FD[f].n,n))):s}
+    for(let i=0;i<12;i++){const p=cornerPos(f,GC[(i/3)|0]),s=a*12+i;
+      r[s]=dot(p,n)===1?RI.get(key(rot(p,n),rot(FD[f].n,n),rot(ringO(f,i),n))):s}
+  });
+  PERMS[L]={c,r};
+});
+function applyPerm(S,P){
+  const T=clone(S);
+  KEYS.forEach((f,a)=>{
+    S[f].c.forEach((v,k)=>{const d=P.c[a*4+k];T[KEYS[d>>2]].c[d&3]=v});
+    S[f].r.forEach((v,i)=>{const d=P.r[a*12+i];T[KEYS[(d/12)|0]].r[d%12]=clone(v)});
+  });
+  return T;
+}
+/* Giro de capa: dir 1 = horario (visto desde fuera), -1 = antihorario */
+function layerTurn(S,f,dir=1){let T=S;for(let t=0;t<(dir>0?1:3);t++)T=applyPerm(T,PERMS[f]);return T}
+/* Giro de rueda: rota solo los 12 segmentos de esa cara, dir*30° */
+function dialTurn(S,f,dir=1){const T=clone(S);S[f].r.forEach((v,i)=>{T[f].r[(i+dir+12)%12]=clone(v)});return T}
+/* Movimiento m = {t:'L'|'W', f:'U'.., d:1|-1} */
+const doMove=(S,m)=>m.t==='L'?layerTurn(S,m.f,m.d):dialTurn(S,m.f,m.d);
+const inv=m=>({t:m.t,f:m.f,d:-m.d});
+const label=m=>(m.t==='W'?'⚙':'')+m.f+(m.d<0?'′':'');
+
+function selfTest(){
+  const bad=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const T0=Object.fromEntries(KEYS.map((f,a)=>[f,{c:[0,1,2,3].map(k=>a*4+k),r:Array.from({length:12},(_,i)=>({c:a*12+i,n:i+1}))}]));
+  if(CI.size!==24||RI.size!==72)bad.push('tablas de posiciones');
+  KEYS.forEach(f=>{
+    const P=PERMS[f];
+    if(new Set(P.c).size!==24||new Set(P.r).size!==72||P.c.includes(undefined)||P.r.includes(undefined))bad.push('permutación '+f);
+    let T=T0;for(let i=0;i<4;i++)T=layerTurn(T,f);if(!eq(T,T0))bad.push(f+'^4');
+    if(!eq(layerTurn(layerTurn(T0,f),f,-1),T0))bad.push(f+' inverso');
+    let W=T0;for(let i=0;i<12;i++)W=dialTurn(W,f);if(!eq(W,T0))bad.push('rueda '+f+'^12');
+  });
+  const U=layerTurn(T0,'U');
+  for(let i=0;i<12;i++)if(!eq(U.U.r[(i+3)%12],T0.U.r[i]))bad.push('U anillo +3');
+  [0,1,2,9,10,11].forEach(i=>{if(!eq(U.L.r[i],T0.F.r[i]))bad.push('U: F->L anillo '+i)});
+  if(U.L.c[1]!==T0.F.c[1]||U.U.c[1]!==T0.U.c[0])bad.push('U esquinas');
+  let X=T0;const alg=[['R',1],['U',1],['R',-1],['U',-1]];
+  for(let t=0;t<6;t++)alg.forEach(([f,d])=>X=layerTurn(X,f,d));
+  if(!eq(X,T0))bad.push('(R U R′ U′)×6');
+  return bad;
+}
+
+/* ================= RESOLUCIÓN ================= */
+const invP=p=>{const q=[];p.forEach((d,s)=>q[d]=s);return q};
+const invSeq=s=>s.map(inv).reverse();
+const _SP={};
+function slotPerm(m){const k=m.t+m.f+m.d;if(_SP[k])return _SP[k];let p;
+  if(m.t==='L')p=m.d>0?PERMS[m.f].r:invP(PERMS[m.f].r);
+  else{const a=KEYS.indexOf(m.f);p=Array.from({length:72},(_,s)=>(s/12|0)===a?a*12+((s%12)+m.d+12)%12:s)}
+  return _SP[k]=p}
+const seqPerm=seq=>Array.from({length:72},(_,s)=>{let p=s;for(const m of seq)p=slotPerm(m)[p];return p});
+const ALLM=[];KEYS.forEach(f=>[1,-1].forEach(d=>{ALLM.push({t:'L',f,d});ALLM.push({t:'W',f,d})}));
+/* Conmutador base: un 3-ciclo de segmentos que deja las esquinas intactas (las capas se cancelan). */
+const _w={t:'W',f:'U',d:1},_F={t:'L',f:'F',d:1},_D={t:'L',f:'D',d:1};
+const _A=[_w,_F,_w,inv(_F),inv(_w),_F,inv(_w),inv(_F)];
+const BASE=[..._A,_D,..._A,inv(_D)];
+
+/* Tabla BFS: para cualquier trío de espacios (a,b,c), el camino más corto de movimientos que
+   los lleva a los 3 espacios fijos del conmutador base. Se calcula una sola vez. */
+let _T=null;
+function tablas(){
+  if(_T)return _T;
+  const bp=seqPerm(BASE),s1=bp.findIndex((d,s)=>d!==s),s2=bp[s1],s3=bp[s2];
+  const MP=ALLM.map(slotPerm),MI=MP.map(invP),N=72*72*72;
+  const nxt=new Int8Array(N).fill(-1),dist=new Uint8Array(N),q=new Int32Array(N);
+  const g=(s1*72+s2)*72+s3;nxt[g]=-2;let h=0,t=0;q[t++]=g;
+  while(h<t){const y=q[h++],y1=(y/5184)|0,y2=((y/72)|0)%72,y3=y%72;
+    for(let k=0;k<24;k++){const ip=MI[k],x=(ip[y1]*72+ip[y2])*72+ip[y3];
+      if(nxt[x]===-1){nxt[x]=k;dist[x]=dist[y]+1;q[t++]=x}}}
+  return _T={MP,nxt,dist};
+}
+const cost3=(a,b,c)=>{const T=tablas();let m=99;
+  for(const[x,y,z]of[[a,b,c],[b,c,a],[c,a,b]]){const i=(x*72+y)*72+z;if(T.nxt[i]!==-1&&T.dist[i]<m)m=T.dist[i]}return m};
+/* Secuencia = preparación P + conmutador base + P inversa  ⇒  3-ciclo a→b→c→a de segmentos */
+function cycleMoves(a,b,c){
+  const T=tablas();let best=null,bd=99;
+  for(const r of[[a,b,c],[b,c,a],[c,a,b]]){const i=(r[0]*72+r[1])*72+r[2];if(T.nxt[i]!==-1&&T.dist[i]<bd){bd=T.dist[i];best=r}}
+  let x=best,P=[],i=(x[0]*72+x[1])*72+x[2];
+  while(T.nxt[i]!==-2){const k=T.nxt[i];P.push(ALLM[k]);x=x.map(v=>T.MP[k][v]);i=(x[0]*72+x[1])*72+x[2]}
+  return[...P,...BASE,...invSeq(P)];
+}
+
+function compress(ms){
+  const out=[];let i=0;
+  while(i<ms.length){let j=i,net=0;
+    while(j<ms.length&&ms[j].t===ms[i].t&&ms[j].f===ms[i].f){net+=ms[j].d;j++}
+    const t=ms[i].t,f=ms[i].f;
+    if(t==='L'){const n=((net%4)+4)%4;if(n)out.push({t,f,n})}
+    else{let n=((net%12)+12)%12;if(n>6)n-=12;if(n)out.push({t,f,n})}
+    i=j}
+  return out;
+}
+const tok=m=>m.t==='L'?m.f+(m.n===2?'2':m.n===3?'′':''):'⚙'+m.f+(m.n>0?'+':'−')+Math.abs(m.n);
+const isSolved=S=>new Set(KEYS.map(f=>S[f].c[0])).size===6&&KEYS.every(f=>{const c=S[f].c[0];
+  return S[f].c.every(x=>x===c)&&S[f].r.every((v,i)=>v.c===c&&v.n===i+1)});
+
+/* ---------- Fase 1: esquinas (BFS bidireccional, esquina abajo-izq-atrás fija) ---------- */
+function solveCorners(S){
+  const arr=KEYS.flatMap(f=>S[f].c);
+  if(arr.some(c=>c<0))return{error:'Faltan colores en las esquinas.'};
+  for(let c=0;c<6;c++)if(arr.filter(x=>x===c).length!==4)return{error:'Cada color debe aparecer 4 veces en las esquinas.'};
+  const kk=f=>[0,1,2,3].find(k=>cornerPos(f,k).every(x=>x===-1));
+  const cD=S.D.c[kk('D')],cL=S.L.c[kk('L')],cB=S.B.c[kk('B')];
+  if(new Set([cD>>1,cL>>1,cB>>1]).size<3)return{error:'La esquina fija repite un color o un color opuesto: revisa las esquinas.'};
+  const fc={D:cD,L:cL,B:cB,U:cD^1,R:cL^1,F:cB^1}; // opuestos: blanco‑amarillo, rojo‑naranja, azul‑verde
+  const G=KEYS.flatMap(f=>[0,1,2,3].map(()=>fc[f]));
+  const FM=['U','R','F'],MPc=[];
+  FM.forEach(f=>{const P=PERMS[f].c,P2=P.map(d=>P[d]),P3=P.map((d,s)=>P[P2[s]]);MPc.push(P,P2,P3)});
+  const ap=(a,P)=>{const r=new Array(24);for(let s=0;s<24;s++)r[P[s]]=a[s];return r},key=a=>a.join('');
+  const tab=new Map([[key(G),-1]]);let fr=[G];
+  for(let d=0;d<6;d++){const nx=[];for(const a of fr)for(let m=0;m<9;m++){const b=ap(a,MPc[m]),k=key(b);if(!tab.has(k)){tab.set(k,m);nx.push(b)}}fr=nx}
+  let path=null,mid=null;
+  const dfs=(a,dp,last,pa)=>{
+    if(tab.has(key(a))){path=pa;mid=a;return true}
+    if(!dp)return false;
+    for(let m=0;m<9;m++){const f=(m/3)|0;if(f===last)continue;if(dfs(ap(a,MPc[m]),dp-1,f,[...pa,m]))return true}
+    return false};
+  for(let d=0;d<=5&&!path;d++)dfs(arr,d,-1,[]);
+  if(!path)return{error:'Las esquinas no tienen solución: revisa los colores (¿están en el orden correcto?).'};
+  const idx=[...path];let cur=mid,m=tab.get(key(cur));
+  while(m!==-1){const im=((m/3)|0)*3+(2-m%3);idx.push(im);cur=ap(cur,MPc[im]);m=tab.get(key(cur))}
+  const moves=[];
+  idx.forEach(i=>{const f=FM[(i/3)|0],t=i%3+1;
+    if(t===3)moves.push({t:'L',f,d:-1});else for(let j=0;j<t;j++)moves.push({t:'L',f,d:1})});
+  return{moves};
+}
+
+/* ---------- Fase 2: números con conmutadores de 3 piezas ---------- */
+const slotName=s=>KEYS[(s/12)|0]+'·'+(s%12+1);
+function resolverCubo(S0){
+  const t0=Date.now(),seen=new Set();
+  for(const f of KEYS)for(const v of S0[f].r){if(v.c<0||v.n<1)return{error:'Faltan números o colores en los relojes.'};seen.add(v.c*12+v.n)}
+  if(seen.size!==72)return{error:'Cada color debe tener los números 1 al 12 una sola vez.'};
+  let S=clone(S0),raw=[];
+  const run=ms=>{ms.forEach(m=>{S=doMove(S,m)});raw.push(...ms)};
+  const fases=[];
+
+  const c1=solveCorners(S);if(c1.error)return c1;
+  run(c1.moves);
+  if(!KEYS.every(f=>S[f].c.every(c=>c===S[f].c[0])))return{error:'No se pudo resolver el 2x2.'};
+  const p1=compress(c1.moves);
+  fases.push({titulo:'Fase 1 · Esquinas del 2x2',pasos:[{d:p1.length?'Resolver el 2x2 (esquina abajo‑izquierda‑atrás fija).':'Las esquinas ya estaban resueltas.',m:p1}]});
+
+  const faceOf={},colOf=[];KEYS.forEach((f,i)=>{faceOf[S[f].c[0]]=i;colOf[i]=S[f].c[0]});
+  const tgt=(off)=>{const t=[];KEYS.forEach((f,a)=>S[f].r.forEach((v,i)=>{const fb=faceOf[v.c];t[a*12+i]=fb*12+((v.n-1+off[fb])%12)}));return t};
+  const odd=t=>{const vis=new Array(72).fill(0);let cy=0;for(let s=0;s<72;s++)if(!vis[s]){cy++;for(let x=s;!vis[x];x=t[x])vis[x]=1}return(72-cy)&1};
+  const mt=(fb,r)=>{let n=0;S[KEYS[fb]].r.forEach((v,i)=>{if(v.c===colOf[fb]&&(v.n-1+r)%12===i)n++});return n};
+  const off=KEYS.map((_,fb)=>{let b=0,bm=-1;for(let r=0;r<12;r++){const m=mt(fb,r);if(m>bm){bm=m;b=r}}return b});
+  const p2=[];
+
+  // Paridad: un giro de rueda es una permutación impar; si el resto es impar, se corrige girando una rueda.
+  if(odd(tgt(off))){
+    let best=null;
+    for(let fb=0;fb<6;fb++)for(let k=1;k<12;k+=2){const g=mt(fb,(off[fb]-k+12)%12)-mt(fb,off[fb]);if(!best||g>best.g)best={fb,k,g}}
+    const d=best.k<=6?1:-1,n=best.k<=6?best.k:12-best.k,ms=Array.from({length:n},()=>({t:'W',f:KEYS[best.fb],d}));
+    run(ms);
+    p2.push({d:`⚖ Paridad: el resto de intercambios sería impar, así que se gira la rueda ${NAMES[KEYS[best.fb]]} ${n} paso(s).`,m:compress(ms)});
+  }
+
+  let guard=0;
+  for(;guard<300;guard++){
+    const t=tgt(off),mis=[];t.forEach((x,s)=>{if(x!==s)mis.push(s)});
+    if(!mis.length)break;
+    let best=null,bc=999;
+    for(const a of mis){const b=t[a],c=t[b];
+      if(c!==a){const k=cost3(a,b,c)-(t[c]===a?1:0);if(k<bc){bc=k;best=[a,b,c]}}}
+    if(!best)for(const a of mis)for(const c of mis){const b=t[a];if(c===a||c===b)continue;const k=cost3(a,b,c);if(k<bc){bc=k;best=[a,b,c]}}
+    if(!best)return{error:'Quedó un intercambio suelto (paridad).'};
+    const ms=cycleMoves(...best);run(ms);
+    p2.push({d:`Ciclo ${slotName(best[0])} → ${slotName(best[1])} → ${slotName(best[2])}`,m:compress(ms)});
+  }
+  if(guard>=300)return{error:'No convergió la fase 2.'};
+
+  const al=[];off.forEach((o,fb)=>{if(o){const d=o<=6?-1:1;for(let i=0;i<(o<=6?o:12-o);i++)al.push({t:'W',f:KEYS[fb],d})}});
+  if(al.length){run(al);p2.push({d:'Alinear las ruedas: 1‑2‑3… en orden desde su posición inicial.',m:compress(al)})}
+  fases.push({titulo:'Fase 2 · Números (ciclos de 3)',pasos:p2});
+  if(!isSolved(S))return{error:'No se llegó al estado resuelto (revisa los datos).'};
+  const total=fases.reduce((n,f)=>n+f.pasos.reduce((k,p)=>k+p.m.length,0),0);
+  return{ok:true,fases,total,raw,final:S,ms:Date.now()-t0};
+}
+
+/* ---------- Modo Sin Números (Numberless) ----------
+   Solo hay colores. Antes de llamar a resolverCubo() se asignan números 1–12 a las fichas de cada color, de modo que el
+   solucionador existente se usa tal cual y, además, gasta pocos movimientos:
+   · con el 2x2 ya resuelto, cada ficha que está en la rueda de su color conserva su hora como número;
+   · las fichas que están en otra rueda reciben los números de los huecos de la rueda de su color; el reparto busca
+     la mayor cantidad de ciclos cortos (intercambios entre 2 ruedas, luego 3...) para necesitar menos conmutadores;
+   · por último se deshacen los giros del 2x2 para devolver esos números al estado original. */
+const cuentaNL=S=>{const e=Array(6).fill(0),s=Array(6).fill(0);let falta=false;
+  KEYS.forEach(f=>{S[f].c.forEach(c=>{if(c>=0)e[c]++;else falta=true});S[f].r.forEach(v=>{if(v.c>=0)s[v.c]++;else falta=true})});
+  return{e,s,falta}};
+const ciclos=t=>{const vis=Array(t.length).fill(0);let c=0;for(let s=0;s<t.length;s++)if(!vis[s]){c++;for(let x=s;!vis[x];x=t[x])vis[x]=1}return c};
+function asignarNumeros(S0){
+  const c1=solveCorners(S0);if(c1.error)return c1;
+  let S1=clone(S0);c1.moves.forEach(m=>{S1=doMove(S1,m)});
+  const fc=KEYS.map(f=>S1[f].c[0]);
+  if(new Set(fc).size!==6||KEYS.some((f,a)=>S1[f].c.some(c=>c!==fc[a])))return{error:'No se pudo resolver el 2x2.'};
+  const faceOf={};fc.forEach((c,a)=>faceOf[c]=a);
+  const n=KEYS.map(()=>Array(12).fill(0)),E={};
+  KEYS.forEach((f,a)=>S1[f].r.forEach((v,i)=>{const h=faceOf[v.c];
+    if(h===a)n[a][i]=i+1;else(E[a+'>'+h]||(E[a+'>'+h]=[])).push(i)}));
+  const has=(a,b)=>(E[a+'>'+b]||[]).length>0;
+  let left=Object.values(E).reduce((t,l)=>t+l.length,0);
+  while(left>0){
+    let best=null;
+    for(let s=0;s<6;s++){
+      const prev=Array(6).fill(-1),seen=Array(6).fill(false),q=[s];seen[s]=true;let end=-1;
+      for(let qi=0;qi<q.length&&end<0;qi++){const x=q[qi];
+        for(let y=0;y<6;y++){if(!has(x,y))continue;
+          if(y===s){end=x;break}
+          if(!seen[y]){seen[y]=true;prev[y]=x;q.push(y)}}}
+      if(end>=0){const pa=[];for(let x=end;x!==-1;x=prev[x])pa.unshift(x);if(!best||pa.length<best.length)best=pa}
+    }
+    if(!best)return{error:'No se pudo repartir las fichas (estado imposible).'};
+    const hs=best.map((f,k)=>E[f+'>'+best[(k+1)%best.length]].pop());
+    best.forEach((f,k)=>{n[f][hs[k]]=hs[(k+1)%best.length]+1});
+    left-=best.length;
+  }
+  const perm=()=>{const t=Array.from({length:72},(_,s)=>s);
+    KEYS.forEach((f,a)=>S1[f].r.forEach((v,i)=>{t[a*12+i]=faceOf[v.c]*12+(n[a][i]-1)}));return t};
+  const t=perm();
+  if((72-ciclos(t))&1){ // permutación impar: intercambiar los números de dos fichas del mismo color evita el giro extra de rueda
+    const por={};KEYS.forEach((f,a)=>S1[f].r.forEach((v,i)=>{if(faceOf[v.c]!==a)(por[v.c]||(por[v.c]=[])).push([a,i])}));
+    let bp=null,bc=-1;
+    Object.values(por).forEach(l=>{for(let x=0;x<l.length;x++)for(let y=x+1;y<l.length;y++){
+      const[a1,i1]=l[x],[a2,i2]=l[y],tt=t.slice(),s1=a1*12+i1,s2=a2*12+i2;
+      [tt[s1],tt[s2]]=[tt[s2],tt[s1]];const c=ciclos(tt);if(c>bc){bc=c;bp=[a1,i1,a2,i2]}}});
+    if(bp){const[a1,i1,a2,i2]=bp;[n[a1][i1],n[a2][i2]]=[n[a2][i2],n[a1][i1]]}
+  }
+  const S1n=clone(S1);KEYS.forEach((f,a)=>S1n[f].r.forEach((v,i)=>{v.n=n[a][i]}));
+  let S0n=S1n;invSeq(c1.moves).forEach(m=>{S0n=doMove(S0n,m)});
+  const ok=KEYS.every(f=>S0n[f].c.every((c,k)=>c===S0[f].c[k])&&S0n[f].r.every((v,i)=>v.c===S0[f].r[i].c));
+  if(!ok)return{error:'Error interno al repartir los números.'};
+  return{S:S0n};
+}
+const numerosSimples=S0=>{const S=clone(S0),k=Array(6).fill(0);KEYS.forEach(f=>S[f].r.forEach(v=>{v.n=++k[v.c]}));return S};
+function resolverNumberless(S0){
+  const{e,s,falta}=cuentaNL(S0);
+  if(falta)return{error:'Faltan colores: pinta las 24 esquinas y los 72 segmentos del anillo.'};
+  const mal=COLORS.map((c,i)=>e[i]!==4||s[i]!==12?`${c.n} ${s[i]}/12 segmentos · ${e[i]}/4 esquinas`:null).filter(Boolean);
+  if(mal.length)return{error:'Cada color debe tener exactamente 4 esquinas y 12 segmentos → '+mal.join(' | ')};
+  const A=asignarNumeros(S0);if(A.error)return A;
+  let r=resolverCubo(A.S);
+  if(!r.ok)r=resolverCubo(numerosSimples(S0)); // respaldo: números correlativos por orden de lectura
+  if(!r.ok)return r;
+  const f2=r.fases[1];f2.titulo='Fase 2 · Fichas del anillo (ciclos de 3)';
+  f2.pasos=f2.pasos.filter(p=>!p.d.startsWith('Alinear')); // sin números, girar una rueda ya uniforme no cambia nada
+  f2.pasos.forEach(p=>{if(p.d.startsWith('Ciclo'))p.d='Intercambio de 3 fichas del anillo'});
+  r.total=r.fases.reduce((n,f)=>n+f.pasos.reduce((k,p)=>k+p.m.length,0),0);
+  r.final=clone(r.final);KEYS.forEach(f=>r.final[f].r.forEach(v=>{v.n=0}));
+  r.nl=true;
+  return r;
+}
+
+/* ---------- Pasos del visor 3D (un paso = un movimiento compactado) ---------- */
+const expandTok=m=>m.t==='L'?(m.n===3?[{t:'L',f:m.f,d:-1}]:Array.from({length:m.n},()=>({t:'L',f:m.f,d:1})))
+  :Array.from({length:Math.abs(m.n)},()=>({t:'W',f:m.f,d:m.n>0?1:-1}));
+const invTok=m=>m.t==='L'?{...m,n:(4-m.n)%4}:{...m,n:-m.n};
+const stepText=m=>m.t==='L'
+  ?`Girar la capa ${NAMES[m.f]} ${m.n===2?'180°':'90° '+(m.n===1?'en sentido horario':'en sentido antihorario')}`
+  :`Girar la rueda ${NAMES[m.f]} ${Math.abs(m.n)} paso${Math.abs(m.n)>1?'s':''} (${Math.abs(m.n)*30}°) ${m.n>0?'en sentido horario':'en sentido antihorario'}`;
+function flattenSteps(r){
+  const steps=[];
+  r.fases.forEach(f=>f.pasos.forEach(p=>p.m.forEach((m,j)=>steps.push({m,fase:f.titulo,d:p.d,j:j+1,k:p.m.length}))));
+  const states=[clone(r.start)];
+  steps.forEach(s=>{let T=states[states.length-1];expandTok(s.m).forEach(x=>{T=doMove(T,x)});states.push(T)});
+  return{steps,states};
+}
+</script>
+
+<!-- ============ INTERFAZ ============ -->
+<script>
+const KEY='timemachine-v2';
+let S=blank(),face=0,slot=0,brush=0,hist=[],nl=false;
+try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&o.S&&o.S.U&&o.S.U.r){S=o.S;nl=!!o.nl}}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,nl}))}catch(e){}};
+const $=id=>document.getElementById(id);
+const cur=()=>S[KEYS[face]];
+const segCount=ci=>KEYS.reduce((t,f)=>t+S[f].r.filter(v=>v.c===ci).length,0);
+const colorCount=ci=>KEYS.reduce((t,f)=>t+S[f].c.filter(c=>c===ci).length,0);
+
+function dialHTML(d,mini){
+  const t=mini?'i':'button';
+  let h='<div class="core">'+d.c.map((c,i)=>
+    `<${t} class="corner"${mini?'':` data-c="${i}" aria-label="Esquina ${i+1}"`} style="${c>=0?'background:'+COLORS[c].h:''}"></${t}>`).join('')+'</div>';
+  d.r.forEach((v,i)=>{
+    const a=(i+.5)*Math.PI/6,x=50+42.5*Math.sin(a),y=50-42.5*Math.cos(a),has=v.c>=0;
+    const st=`left:${x}%;top:${y}%`+(has?`;background:${COLORS[v.c].h};color:${COLORS[v.c].dk?'#111':'#fff'}`:'');
+    const cls='slot'+(has?' has':'')+(!mini&&!nl&&i===slot?' sel':'');
+    h+=mini?`<i class="${cls}" style="${st}"></i>`
+           :`<button class="${cls}" data-s="${i}" style="${st}" aria-label="Hora ${i+1}">${nl?'':(v.n||i+1)}</button>`;
+  });
+  return h;
+}
+function renderNet(){
+  $('net').innerHTML=KEYS.map((f,i)=>{
+    const d=S[f],cnt=d.r.filter(v=>nl?v.c>=0:v.n).length,ok=cnt===12&&d.c.every(c=>c>=0);
+    return `<button class="mini p${f}${i===face?' sel':''}${ok?' ok':''}" data-f="${i}">
+      <span class="nm">${NAMES[f]}</span><span class="dm">${dialHTML(d,true)}</span><span class="ct">${cnt}/12</span></button>`;
+  }).join('');
+}
+function renderDial(){$('faceName').textContent=NAMES[KEYS[face]];$('dial').innerHTML=dialHTML(cur(),false)}
+function renderPal(){
+  const ph=COLORS.map((c,i)=>{const k=nl?colorCount(i)+segCount(i):colorCount(i),mx=nl?16:4;
+    return `<button class="sw${brush===i?' sel':''}${!nl&&k>=mx?' full':''}" data-p="${i}" style="background:${c.h}" aria-label="${c.n}">${k}/${mx}</button>`}).join('')
+   +`<button class="sw eraser${brush===-1?' sel':''}" data-p="-1" aria-label="Sin color">⌫</button>`;
+  $('pal').innerHTML=ph;$('epal').innerHTML=ph;
+}
+function renderPad(){
+  const sl=cur().r[slot],used=new Set();
+  KEYS.forEach(f=>S[f].r.forEach(v=>{if(v.c===brush&&v.n)used.add(v.n)}));
+  if(sl.c===brush)used.delete(sl.n);
+  $('padLbl').textContent=brush>=0?`Número del segmento ${COLORS[brush].n.toLowerCase()} (sin repetir)`:'Elige un color para asignar número';
+  let h='';
+  for(let v=1;v<=12;v++)h+=`<button data-v="${v}"${brush<0||used.has(v)?' disabled':''}>${v}</button>`;
+  $('pad').innerHTML=h+'<button class="clr" data-v="0">Vaciar espacio</button>';$('epad').innerHTML=h;
+}
+function renderProg(){
+  let c=0,n=0;KEYS.forEach(f=>{c+=S[f].c.filter(x=>x>=0).length;n+=S[f].r.filter(v=>nl?v.c>=0:v.n).length});
+  $('prog').textContent=`Esquinas ${c}/24 · ${nl?'Segmentos':'Números'} ${n}/72`;
+  $('log').textContent=hist.length?`Movimientos (${hist.length}): `+hist.slice(-14).map(label).join(' '):'';
+}
+/* Modo Sin Números: oculta el teclado de números y muestra el contador de fichas por color */
+function cntHTML(){
+  return COLORS.map((c,i)=>{const e=colorCount(i),s=segCount(i),ok=e===4&&s===12,bad=e>4||s>12;
+    return `<span class="nc${ok?' ok':bad?' bad':''}"><i style="background:${c.h}"></i>${c.n}: ${s}/12 · esq ${e}/4</span>`}).join('');
+}
+function renderMode(){
+  document.body.classList.toggle('nl',nl);$('em').classList.toggle('nl',nl);
+  $('nlBtn').setAttribute('aria-checked',nl);$('padPanel').hidden=nl;$('nlCnt').hidden=!nl;
+  if(nl){const c=cntHTML();$('nlCnt').innerHTML=c;$('ecnt').innerHTML=c}
+}
+function renderAll(){renderMode();renderNet();renderDial();renderPal();renderPad();renderProg();save();typeof sync3D==='function'&&sync3D()}
+function goFace(i){face=(i+6)%6;const j=cur().r.findIndex(v=>nl?v.c<0:!v.n);slot=j<0?0:j;renderAll()}
+/* Selección desde el modelo 3D: fi = cara, s = segmento del reloj (o -1), c = esquina (o -1). Igual que tocar en el 2D. */
+function pick3(fi,s,c){
+  if(fi!==face){face=fi;const j=cur().r.findIndex(v=>nl?v.c<0:!v.n);slot=j<0?0:j}
+  if(s>=0){slot=s;if(nl)cur().r[s]={c:brush,n:0}}else if(c>=0)cur().c[c]=brush;   /* Sin Números: un toque pinta */
+  renderAll();
+}
+function nextEmpty(from){const r=cur().r;for(let i=1;i<=12;i++){const j=(from+i)%12;if(!r[j].n)return j}return from}
+
+function move(m){S=doMove(S,m);hist.push(m);renderAll()}
+function scramble(n=20){
+  let last=null;
+  for(let i=0;i<n;i++){
+    let m;do{m={t:Math.random()<.7?'L':'W',f:KEYS[Math.random()*6|0],d:Math.random()<.5?1:-1}}
+    while(last&&last.t===m.t&&last.f===m.f);
+    S=doMove(S,m);hist.push(m);last=m;
+  }
+  renderAll();
+}
+
+$('net').onclick=e=>{const b=e.target.closest('[data-f]');if(b)goFace(+b.dataset.f)};
+$('prev').onclick=()=>goFace(face-1);
+$('next').onclick=()=>goFace(face+1);
+$('dial').onclick=e=>{
+  const c=e.target.closest('[data-c]');
+  if(c){cur().c[+c.dataset.c]=brush;renderAll();return}
+  const s=e.target.closest('[data-s]');
+  if(s){slot=+s.dataset.s;if(nl)cur().r[slot]={c:brush,n:0};renderAll()}   /* Sin Números: un toque pinta el segmento */
+};
+const palClick=e=>{const b=e.target.closest('[data-p]');if(b){brush=+b.dataset.p;renderPal();renderPad()}};
+$('pal').onclick=palClick;$('epal').onclick=palClick;
+const padClick=e=>{
+  const b=e.target.closest('[data-v]');if(!b||b.disabled)return;
+  const v=+b.dataset.v,r=cur().r;
+  if(!v)r[slot]={c:-1,n:0};
+  else{if(brush<0)return;r[slot]={c:brush,n:v};slot=nextEmpty(slot)}
+  renderAll();
+};
+$('pad').onclick=padClick;$('epad').onclick=padClick;$('eclr').onclick=padClick;
+['L','W'].forEach(t=>{
+  const el=$(t==='L'?'mvL':'mvW');
+  el.innerHTML=[1,-1].map(d=>KEYS.map(f=>`<button data-m="${t},${f},${d}">${label({t:'L',f,d})}</button>`).join('')).join('');
+  el.onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const[tt,f,d]=b.dataset.m.split(',');move({t:tt,f,d:+d})};
+});
+$('scr').onclick=()=>scramble();
+$('nlBtn').onclick=()=>{nl=!nl;sol=null;$('sol').hidden=true;renderAll()};
+$('undo').onclick=()=>{const m=hist.pop();if(m){S=doMove(S,inv(m));renderAll()}};
+$('solvedBtn').onclick=()=>{S=solved();hist=[];renderAll()};
+$('reset').onclick=()=>{if(confirm('¿Borrar todo?')){S=blank();hist=[];face=0;slot=0;renderAll()}};
+
+let sol=null;
+const chips=ms=>'<div class="chips">'+ms.map(m=>`<span class="chip${m.t==='W'?' w':''}">${tok(m)}</span>`).join('')+'</div>';
+function showSol(r){
+  const p=$('sol');p.hidden=false;
+  if(!r){p.innerHTML='<p class="sum">Calculando…</p>';return}
+  if(r.error){p.innerHTML=`<h2>No se pudo resolver</h2><p class="err">${r.error}</p>`;return}
+  p.innerHTML=`<h2>Solución · ${r.total} movimientos${r.nl?' · sin números':''}</h2>
+   <p class="sum">Calculada en ${r.ms} ms. Letras = girar esa capa 90° (′ antihorario, 2 = 180°). ⚙ = girar la rueda de esa cara en pasos de 30° (+ horario, − antihorario).</p>
+   <div class="act"><button class="pri" data-act="view">🧊 Ver en 3D</button><button data-act="apply">▶ Aplicar</button><button data-act="close">Cerrar</button></div>`+
+   r.fases.map((f,i)=>{const n=f.pasos.reduce((k,s)=>k+s.m.length,0);
+     return `<details${i===0?' open':''}><summary>${f.titulo} (${n})</summary><ol>`+
+       f.pasos.map((s,j)=>`<li><div class="d">${f.pasos.length>1?(j+1)+'. ':''}${s.d}</div>${s.m.length?chips(s.m):''}</li>`).join('')+'</ol></details>'}).join('');
+}
+$('solveBtn').onclick=()=>{showSol(null);setTimeout(()=>{sol=nl?resolverNumberless(S):resolverCubo(S);if(sol.ok)sol.start=clone(S);showSol(sol)},30)};
+$('sol').onclick=e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  if(b.dataset.act==='close')$('sol').hidden=true;
+  else if(b.dataset.act==='view'){if(sol&&sol.ok)openViewer(sol)}
+  else if(sol&&sol.final){S=sol.final;hist=[];renderAll();b.textContent='✔ Aplicado';b.disabled=true}
+};
+const _bad=selfTest();
+if(_bad.length)console.error('Fallos de pruebas:',_bad);else console.log('Pruebas de movimiento OK');
+goFace(0);
+</script>
+
+<!-- ============ VISOR 3D (Three.js desde CDN) ============ -->
+<script id="viewer">
+const TJS = './three.min.js';
+const OJS = './OrbitControls.js';
+const loadJS=u=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>ko(new Error(u));document.head.appendChild(s)});
+const V={steps:[],states:[],i:0,busy:false,ready:false,an:null,ct:null,raf:0};
+
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function disc(g,x,y,rad,v,sel){
+  const has=v.c>=0;g.beginPath();g.arc(x,y,rad,0,7);g.fillStyle=has?COLORS[v.c].h:'#2a2e3a';g.fill();
+  g.lineWidth=rad*.14;g.strokeStyle='rgba(255,255,255,.55)';g.stroke();
+  if(sel){g.beginPath();g.arc(x,y,rad*.9,0,7);g.lineWidth=rad*.3;g.strokeStyle='#6ea8ff';g.stroke()}
+  if(v.n&&!nl){g.fillStyle=has&&COLORS[v.c].dk?'#111':'#fff';g.font=`700 ${rad*1.15}px system-ui,sans-serif`;
+    g.textAlign='center';g.textBaseline='middle';g.fillText(String(v.n),x,y+rad*.04)}
+}
+/* Cada cuadrante de cada cara (24) es una textura Canvas 2D: baldosa de esquina + 3 segmentos del anillo */
+function drawQuad(q,d,k,ring,f){
+  const g=q.cv.getContext('2d'),Q=q.cv.width,ox=k%2?.5:0,oy=k<2?0:.5,X=u=>(u-ox)*2*Q,Y=v=>(v-oy)*2*Q;
+  g.fillStyle='#0d0f14';g.fillRect(0,0,Q,Q);
+  const x0=k%2?.512:.27,x1=k%2?.73:.488,y0=k<2?.27:.512,y1=k<2?.488:.73;
+  rr(g,X(x0),Y(y0),X(x1)-X(x0),Y(y1)-Y(y0),Q*.05);g.fillStyle=d.c[k]>=0?COLORS[d.c[k]].h:'#333847';g.fill();
+  if(ring){const gi=GC.indexOf(k);for(let s=0;s<3;s++){const i=gi*3+s,a=(i+.5)*Math.PI/6;
+    disc(g,X(.5+.425*Math.sin(a)),Y(.5-.425*Math.cos(a)),.156*Q,d.r[i],!!V.sel&&V.sel.f===f&&V.sel.i===i)}}
+  q.tex.needsUpdate=true;
+}
+function drawRing(d){
+  const g=V.rm.cv.getContext('2d'),S=512;g.clearRect(0,0,S,S);
+  d.r.forEach((v,i)=>{const a=(i+.5)*Math.PI/6;disc(g,S*(.5+.425*Math.sin(a)),S*(.5-.425*Math.cos(a)),.078*S,v)});
+  V.rm.tex.needsUpdate=true;
+}
+/* Flecha negra gruesa con borde blanco, dibujada en el marco de la cara (visto desde fuera) */
+function drawArrow(m){
+  const g=V.am.cv.getContext('2d'),S=512,C=S/2;g.clearRect(0,0,S,S);
+  const layer=m.t==='L',cw=layer?m.n!==3:m.n>0,st=Math.abs(m.n);
+  const R=layer?S*.26:S*.425,span=(layer?(m.n===2?230:130):30*st+45)*Math.PI/180,mid=-Math.PI/2;
+  const a0=mid-span/2,a1=mid+span/2,E=cw?a1:a0;
+  const T=cw?[-Math.sin(E),Math.cos(E)]:[Math.sin(E),-Math.cos(E)],N=[-T[1],T[0]];
+  const ex=C+R*Math.cos(E),ey=C+R*Math.sin(E);
+  g.lineCap='round';g.lineJoin='round';
+  const arc=()=>{g.beginPath();g.arc(C,C,R,cw?a0:a1,cw?a1:a0,!cw)};
+  const head=()=>{g.beginPath();g.moveTo(ex+T[0]*78,ey+T[1]*78);g.lineTo(ex+N[0]*54,ey+N[1]*54);g.lineTo(ex-N[0]*54,ey-N[1]*54);g.closePath()};
+  arc();g.lineWidth=48;g.strokeStyle='#fff';g.stroke();
+  head();g.lineWidth=30;g.strokeStyle='#fff';g.stroke();
+  arc();g.lineWidth=30;g.strokeStyle='#000';g.stroke();
+  head();g.fillStyle='#000';g.fill();
+  const txt=layer?m.f+(m.n===2?'2':m.n===3?'′':''):(m.n>0?'+':'−')+st;
+  g.font='800 120px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.lineWidth=22;g.strokeStyle='#fff';g.strokeText(txt,C,C);g.fillStyle='#000';g.fillText(txt,C,C);
+  V.am.tex.needsUpdate=true;
+}
+const v3=a=>new THREE.Vector3(a[0],a[1],a[2]);
+function placeFace(mesh,f,off){
+  const{n,r,d}=FD[f];
+  mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(v3(r),v3(d.map(x=>-x)),v3(n)));
+  mesh.position.set(n[0]*off,n[1]*off,n[2]*off);
+}
+function overlay(parent,order){
+  const cv=document.createElement('canvas');cv.width=cv.height=512;
+  const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=V.aniso;
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));
+  mesh.renderOrder=order;parent.add(mesh);return{mesh,cv,tex};
+}
+function init3D(){
+  const host=$('vc'),R=V.R=new THREE.WebGLRenderer({antialias:true});
+  R.setPixelRatio(Math.min(window.devicePixelRatio||1,2));R.outputEncoding=THREE.sRGBEncoding;
+  host.appendChild(R.domElement);V.aniso=R.capabilities.getMaxAnisotropy();
+  const sc=V.sc=new THREE.Scene();sc.background=new THREE.Color(0x0b0c10);
+  const cam=V.cam3=new THREE.PerspectiveCamera(38,1,.1,60);
+  const ctl=V.ctl=new THREE.OrbitControls(cam,R.domElement);
+  ctl.enablePan=false;ctl.enableDamping=true;ctl.dampingFactor=.12;ctl.minDistance=4.5;ctl.maxDistance=14;
+  V.root=new THREE.Group();sc.add(V.root);V.lp=new THREE.Group();V.root.add(V.lp);
+  const bm=new THREE.MeshBasicMaterial({color:0x15171d}),bg=new THREE.BoxGeometry(.97,.97,.97),pg=new THREE.PlaneGeometry(.97,.97);
+  const cubs={};V.cubs=[];V.q={};V.qm=[];V.rc=new THREE.Raycaster();V.ndc=new THREE.Vector2();
+  KEYS.forEach(f=>{V.q[f]=[];const{n,r,d}=FD[f];
+    for(let k=0;k<4;k++){
+      const p=cornerPos(f,k),id=p.join(),c=cubs[id]||(cubs[id]=(()=>{
+        const g=new THREE.Group();g.position.set(p[0]/2,p[1]/2,p[2]/2);g.add(new THREE.Mesh(bg,bm));V.root.add(g);
+        const o={g,p};V.cubs.push(o);return o})());
+      const cv=document.createElement('canvas');cv.width=cv.height=192;
+      const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=V.aniso;
+      const mesh=new THREE.Mesh(pg,new THREE.MeshBasicMaterial({map:tex}));
+      mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(v3(r),v3(d.map(x=>-x)),v3(n)));
+      mesh.position.set(n[0]*.488,n[1]*.488,n[2]*.488);c.g.add(mesh);
+      V.q[f][k]={mesh,cv,tex};mesh.userData={f,k};V.qm.push(mesh);
+    }});
+  V.rp=new THREE.Group();V.rp.visible=false;V.root.add(V.rp);V.rm=overlay(V.rp,5);
+  V.am=overlay(V.root,10);V.am.mesh.visible=false;
+  tapSetup(R.domElement);
+}
+const paint=(S,hide)=>KEYS.forEach(f=>{for(let k=0;k<4;k++)drawQuad(V.q[f][k],S[f],k,f!==hide,f)});
+function fit(){
+  const h=$('vc'),w=h.clientWidth||360,hh=h.clientHeight||480;
+  V.R.setSize(w,hh);V.cam3.aspect=w/hh;V.cam3.updateProjectionMatrix();
+}
+/* Cámara libre: al cambiar de paso NO se mueve la cámara; solo se dibuja la flecha sobre la cara del movimiento */
+function focus(i){
+  const st=V.steps[i];
+  if(st){drawArrow(st.m);placeFace(V.am.mesh,st.m.f,1.025);V.am.mesh.visible=true}else V.am.mesh.visible=false;
+}
+function cancelAnim(){if(V.an){V.an.clean();V.an=null}V.busy=false}
+/* Anima un movimiento (capa: pivota 4 cubitos; rueda: gira el anillo) y luego pinta el estado destino */
+function playMove(Sfrom,m,Sto,done){
+  V.busy=true;V.am.mesh.visible=false;
+  const n=FD[m.f].n,ax=v3(n),mov=[];let total,piv;
+  if(m.t==='L'){
+    total=-(m.n===3?-1:m.n)*Math.PI/2;piv=V.lp;paint(Sfrom,null);
+    V.cubs.forEach(c=>{if(c.p[0]*n[0]+c.p[1]*n[1]+c.p[2]*n[2]===1){V.lp.add(c.g);mov.push(c)}});
+  }else{
+    total=-m.n*Math.PI/6;piv=V.rp;paint(Sfrom,m.f);drawRing(Sfrom[m.f]);placeFace(V.rm.mesh,m.f,1.0);V.rp.visible=true;
+  }
+  const clean=()=>{piv.quaternion.identity();mov.forEach(c=>V.root.add(c.g));V.rp.visible=false};
+  V.an={t0:performance.now(),dur:m.t==='L'?(m.n===2?800:600):400+70*Math.abs(m.n),clean,
+    set:e=>piv.setRotationFromAxisAngle(ax,total*e),
+    end:()=>{clean();paint(Sto,null);V.busy=false;done()}};
+}
+function loop(){
+  V.raf=requestAnimationFrame(loop);const now=performance.now();
+  if(V.an){const u=Math.min(1,(now-V.an.t0)/V.an.dur),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;V.an.set(e);
+    if(u>=1){const a=V.an;V.an=null;a.end()}}
+  V.ctl.update();V.R.render(V.sc,V.cam3);
+}
+function updateUI(){
+  const N=V.steps.length,st=V.steps[V.i];
+  $('vcount').textContent=st?`Paso ${V.i+1} de ${N}`:`¡Resuelto! ✔ (${N} pasos)`;
+  $('vs').value=V.i;
+  $('vcard').innerHTML=st?`<div class="big">${chips([st.m])}<span>${stepText(st.m)}</span></div><div class="d">${st.fase} · ${st.d} (mov. ${st.j}/${st.k})</div>`
+    :'<div class="big">🎉 Cubo resuelto: todo en su lugar</div>';
+  $('vp').disabled=V.i<=0;$('vn').disabled=V.i>=N;
+}
+function next(){
+  if(V.busy||V.i>=V.steps.length)return;const i=V.i;
+  playMove(V.states[i],V.steps[i].m,V.states[i+1],()=>{V.i=i+1;updateUI();focus(V.i)});
+}
+function prev(){
+  if(V.busy||V.i<=0)return;const i=V.i-1;
+  playMove(V.states[V.i],invTok(V.steps[i].m),V.states[i],()=>{V.i=i;updateUI();focus(i)});
+}
+function jump(j){cancelAnim();V.i=j;paint(V.states[j],null);updateUI();focus(j)}
+async function load3D(){
+  if(!window.THREE)await loadJS(TJS);
+  if(!THREE.OrbitControls)await loadJS(OJS);
+  if(!V.ready){init3D();V.ready=true;
+    /* si cambia el tamaño del contenedor (giro de pantalla, barra del navegador) se actualiza aspect + setSize */
+    if(window.ResizeObserver)new ResizeObserver(()=>{if(V.ready&&(V.edit||!$('vw').hidden))fit()}).observe($('vc'))}
+}
+/* El mismo canvas 3D se aloja en el visor de pasos (pantalla completa) o en el panel de edición */
+function hostTo(w){const vc=$('vc');if(w==='edit')$('ehost').appendChild(vc);else $('vw').insertBefore(vc,$('vcard'))}
+/* La dirección de la cámara la decide el usuario; solo se ajusta el tamaño y la distancia al contenedor */
+function fitCam(){
+  fit();
+  if(!V.camSet){V.cam3.position.set(1,.8,1.2);V.camSet=true}
+  const asp=V.cam3.aspect;
+  V.cam3.position.setLength(Math.max(6,1.9/(Math.tan(.3316)*Math.min(asp,1))));V.ctl.update();
+}
+async function openViewer(r){
+  $('vw').hidden=false;document.body.style.overflow='hidden';hostTo('sol');V.mode='sol';V.sel=null;
+  const c=$('vcount');c.textContent='Cargando 3D…';
+  try{await load3D()}catch(e){c.textContent='No se pudo cargar Three.js (revisa tu conexión)';return}
+  const f=flattenSteps(r);V.steps=f.steps;V.states=f.states;
+  $('vs').max=V.steps.length;fitCam();
+  cancelAnim();V.i=0;paint(V.states[0],null);updateUI();focus(0);
+  cancelAnimationFrame(V.raf);loop();
+}
+function closeViewer(){
+  cancelAnim();cancelAnimationFrame(V.raf);$('vw').hidden=true;document.body.style.overflow='';V.mode=null;
+  if(V.edit)resumeEdit();
+}
+
+/* ---------- Pintar y numerar directamente en el 3D ---------- */
+/* uv del plano de un cuadrante (v hacia arriba) -> coordenadas de la cara -> segmento del reloj o esquina */
+function quadHit(k,u,v){
+  const fu=u/2+(k%2?.5:0),fv=(1-v)/2+(k<2?0:.5),gi=GC.indexOf(k);
+  let s=-1,b=.09;
+  for(let j=0;j<3;j++){const i=gi*3+j,a=(i+.5)*Math.PI/6,d=Math.hypot(fu-(.5+.425*Math.sin(a)),fv-(.5-.425*Math.cos(a)));if(d<b){b=d;s=i}}
+  if(s>=0)return{s};
+  const x0=k%2?.512:.27,x1=k%2?.73:.488,y0=k<2?.27:.512,y1=k<2?.488:.73,m=.03;
+  return(fu>=x0-m&&fu<=x1+m&&fv>=y0-m&&fv<=y1+m)?{c:k}:null;
+}
+function pick(cx,cy){
+  if(V.mode!=='edit'||V.an)return;
+  const rc=V.R.domElement.getBoundingClientRect();
+  V.ndc.set((cx-rc.left)/rc.width*2-1,-(cy-rc.top)/rc.height*2+1);
+  V.rc.setFromCamera(V.ndc,V.cam3);
+  const h=V.rc.intersectObjects(V.qm,false)[0];
+  if(!h||!h.uv)return;
+  const{f,k}=h.object.userData,r=quadHit(k,h.uv.x,h.uv.y);
+  if(r)pick3(KEYS.indexOf(f),r.s===undefined?-1:r.s,r.c===undefined?-1:r.c);
+}
+/* Tap = dedo casi quieto y rápido, un solo dedo. Arrastrar o pellizcar solo mueve la cámara (OrbitControls). */
+function tapSetup(dom){
+  let tp=null,np=0,mu=false;
+  dom.addEventListener('pointerdown',e=>{np++;if(np>1||e.button>0)mu=true;tp={x:e.clientX,y:e.clientY,t:performance.now(),m:false}});
+  window.addEventListener('pointermove',e=>{if(tp&&Math.hypot(e.clientX-tp.x,e.clientY-tp.y)>8)tp.m=true});
+  const up=e=>{
+    if(!np)return;np--;if(np>0)return;
+    const t=tp;tp=null;const tap=t&&!t.m&&!mu&&performance.now()-t.t<600;mu=false;
+    if(tap&&e.type==='pointerup')pick(e.clientX,e.clientY);
+  };
+  window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+}
+/* Mantiene el 3D igual que el estado S y la selección (cara + hora) del 2D */
+function sync3D(){
+  if(!V.ready||V.mode!=='edit')return;
+  V.sel=nl?null:{f:KEYS[face],i:slot};paint(S,null);
+  $('est').textContent=NAMES[KEYS[face]]+(nl?'':' · hora '+(slot+1));
+}
+function resumeEdit(){
+  hostTo('edit');if(!V.ready)return;
+  V.mode='edit';V.am.mesh.visible=false;V.rp.visible=false;fitCam();sync3D();
+  cancelAnimationFrame(V.raf);loop();
+}
+async function openEdit(){
+  if(V.edit)return;V.edit=true;
+  $('em').hidden=false;document.body.style.overflow='hidden';$('est').textContent='Cargando 3D…';hostTo('edit');
+  try{await load3D()}catch(e){$('est').textContent='No se pudo cargar Three.js (revisa tu conexión)';return}
+  if(V.edit&&$('vw').hidden)resumeEdit();   /* resumeEdit → fitCam() → fit(): actualiza aspect de la cámara y renderer.setSize */
+}
+function closeEdit(){
+  V.edit=false;$('em').hidden=true;document.body.style.overflow='';
+  cancelAnimationFrame(V.raf);V.mode=null;
+  renderAll();   /* la vista principal (2D) ya está al día; esto la refresca por seguridad */
+}
+$('v3Btn').onclick=openEdit;$('eclose').onclick=closeEdit;
+document.addEventListener('keydown',e=>{if(V.edit&&e.key==='Escape')closeEdit()});
+$('vx').onclick=closeViewer;$('vn').onclick=next;$('vp').onclick=prev;
+$('vs').oninput=e=>{if(V.states.length)jump(+e.target.value)};
+window.addEventListener('resize',()=>{if(V.ready&&(!$('vw').hidden||V.edit))fit()});
+document.addEventListener('keydown',e=>{if($('vw').hidden)return;if(e.key==='ArrowRight')next();else if(e.key==='ArrowLeft')prev();else if(e.key==='Escape')closeViewer()});
+let _sx=null;const _vc=$('vcard');
+_vc.addEventListener('pointerdown',e=>{_sx=e.clientX});
+_vc.addEventListener('pointerup',e=>{if(_sx===null)return;const dx=e.clientX-_sx;_sx=null;if(dx<-50)next();else if(dx>50)prev()});
+</script>
+</body>
+</html>
