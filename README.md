@@ -2,7 +2,7 @@
 
 **Solucionador y simulador interactivo 2D/3D para el Cubo Rubik Time Machine 2x2.**
 
-🌐 **[Abrir versión Web en vivo](https://github.io)** • 📥 **[Descargar para Windows (.exe) y Android (.apk)](https://github.com)**
+🌐 **[Abrir versión Web en vivo](https://lye-ops.github.io/TimeBreaker-2x2/)** • 📥 **[Descargar para Windows (.exe) y Android (.apk)](https://github.com)**
 
 ---
 
@@ -32,7 +32,7 @@ Ve a la sección de **[Releases](https://github.com)** para descargar los instal
 | :--- | :--- | :--- |
 | **Windows (64-bit)** | `TimeBreaker 2x2.exe` | Portátil, no requiere instalación ni dependencias. |
 | **Android** | `TimeBreaker 2x2.apk` | Instalable directo en el dispositivo (100% offline). |
-| **Web (Cualquier OS)** | [GitHub Pages](https://github.io) | Funciona directo desde el navegador. |
+| **Web (Cualquier OS)** | [GitHub Pages](https://lye-ops.github.io/TimeBreaker-2x2/) | Funciona directo desde el navegador. |
 
 ---
 
